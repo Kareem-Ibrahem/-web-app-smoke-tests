@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Chat Desk smoke tests</title>
+<h1>Chromium smoke tests</h1>
+<p id="status">RUNNING</p>
+<ol id="results"></ol>
+<script>
+'use strict';
+const app = document.createElement('iframe');
+app.title = 'Local app under test';
+app.hidden = true;
+let failures = 0;
+const output = document.getElementById('results');
+function test(label, run) {
+  const item = document.createElement('li');
+  let error;
+  try { run(); } catch (problem) { failures++; error = problem; }
+  item.textContent = (error ? 'FAIL: ' : 'PASS: ') + label + (error ? ' (' + error.message + ')' : '');
+  output.append(item);
+}
+const expect = (condition, message) => { if (!condition) throw new Error(message); };
+app.addEventListener('load', () => {
+  const doc = app.contentDocument;
+  const $ = id => doc.getElementById(id);
+  const submit = id => $(id).querySelector('button').click();
+  const set = (id, value) => {
+    $(id).value = value;
+    $(id).dispatchEvent(new app.contentWindow.Event('input', { bubbles: true }));
+  };
+  test('Chat starts hidden', () => expect($('chat').hidden, 'room is visible before joining'));
+  test('Whitespace-only display name is rejected', () => {
+    set('name', '   '); submit('join');
+    expect($('join-error').textContent === 'Enter a display name.' && $('chat').hidden, 'missing validation');
+  });
+  test('Display name opens the room and clears the error', () => {
+    set('name', 'Alex'); submit('join');
+    expect(!$('chat').hidden && $('welcome').hidden, 'room did not open');
+    expect($('identity').textContent === 'Joined as Alex' && !$('join-error').textContent, 'wrong label or stale error');
+    expect(doc.activeElement === $('message'), 'composer did not receive focus');
+  });
+  test('Sending a message renders its author and clears the composer', () => {
+    set('message', 'Hello team'); submit('composer');
+    expect($('messages').children.length === 1 && $('messages').textContent === 'Alex: Hello team', 'message missing');
+    expect(!$('message').value, 'composer did not clear');
+  });
+  test('Whitespace-only message is rejected without adding an item', () => {
+    set('message', '   '); submit('composer');
+    expect($('messages').children.length === 1 && $('message-error').textContent === 'Enter a message.', 'blank message accepted');
+    expect($('message').getAttribute('aria-invalid') === 'true', 'input not flagged');
+  });
+  test('A valid retry clears the previous validation error', () => {
+    set('message', 'Second message'); submit('composer');
+    expect($('messages').children.length === 2 && !$('message-error').textContent, 'retry failed');
+    expect(!$('message').hasAttribute('aria-invalid'), 'input remained invalid');
+  });
+  test('Leaving returns to entry and clears the local conversation', () => {
+    $('leave').click();
+    expect($('chat').hidden && !$('welcome').hidden && !$('messages').children.length, 'room did not reset');
+    expect(!$('name').value && !$('identity').textContent, 'identity was retained');
+  });
+  document.getElementById('status').textContent = failures ? 'FAIL: ' + failures + ' tests' : 'PASS: 7/7 tests';
+}, { once: true });
+app.src = 'index.html';
+document.body.append(app);
+app.hidden = false;
+app.style.cssText = 'width:100%;height:420px;border:1px solid #ccc';
+</script>
+</html>

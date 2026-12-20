@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat Desk | Demo</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+<main>
+<header><p>FUNCTIONAL TEST DEMO</p><h1>Chat Desk</h1><p>A local chat sandbox. No accounts or network messages.</p></header>
+<section id="welcome" aria-label="Join chat">
+<form id="join" novalidate>
+<label for="name">Display name</label>
+<input id="name" maxlength="24" autocomplete="off" aria-describedby="join-error">
+<button>Join chat</button>
+<p id="join-error" role="alert"></p>
+</form>
+</section>
+<section id="chat" aria-label="Chat room" hidden>
+<div class="room"><p id="identity" role="status"></p><button id="leave" type="button">Leave chat</button></div>
+<ol id="messages" aria-label="Messages" aria-live="polite"></ol>
+<form id="composer" novalidate>
+<label for="message">Message</label>
+<input id="message" maxlength="240" autocomplete="off" aria-describedby="message-error">
+<button>Send message</button>
+<p id="message-error" role="alert"></p>
+</form>
+</section>
+</main>
+</html>
